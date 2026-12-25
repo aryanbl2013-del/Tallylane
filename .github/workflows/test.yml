@@ -1,0 +1,39 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node tests/smoke.mjs
+  apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/go.mod
+          cache: false
+      - name: Check the Mac and Windows code
+        working-directory: apps
+        run: |
+          mkdir web && cp ../index.html web/
+          test -z "$(gofmt -l .)"
+          GOOS=darwin go vet .
+          GOOS=windows go vet .
+          GOOS=windows go build -o /dev/null .
+          GOOS=darwin go build -o /dev/null .

@@ -1,0 +1,15 @@
+# built apps and local settings stay on this computer
+/apps/out/
+/apps/local.sh
+/apps/web/
+*.syso
+# never a secret or a signing key
+.env
+.env.*
+*.p12
+*.jks
+*.keystore
+*.pem
+password.txt
+.DS_Store
+node_modules/
