@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- New lessons: 40 of them, rewritten and in a new order. Notes and bookmarks from 0.1.0 stay with their number, so they can sit under a different lesson now.
+
 ## 0.1.0
 
 First public version.
