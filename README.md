@@ -2,7 +2,7 @@
 
 A daily page that stays on your own device: agenda, diary, sleep log, timer, workout planner, chess and a short lesson to think about each day.
 
-![The workout planner in Tallylane](docs/planner.png)
+![The workout planner in Tallylane](docs/planner.webp)
 
 There is no account, no tracking and no ads. Nothing you write leaves your computer or phone.
 

@@ -1,0 +1,19 @@
+name: Idea or feedback
+description: Tell us what is missing, or how it went. Everyone can read this, so leave out private details.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you change or add?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it help you do?
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you use Tallylane?
+      options: [Mac app, Windows app, Android app, In a browser]
