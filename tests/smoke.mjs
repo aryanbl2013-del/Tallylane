@@ -207,7 +207,34 @@ async function suite(size, width, height, mobile) {
     await t("backup file", `sent[1].startsWith("tallylane-backup-") && JSON.parse(await sent[0].text()).data.dash_fitness_v1.notes.squat === "10 kg"`);
     await run(`document.getElementById("export-diary").click()`);
     await t("diary file", `sent[3].startsWith("diary-") && (await sent[2].text()).includes("<b>hello</b>")`);
+    // Colors: every choice stays readable, and the ready-made ones work from the keyboard
+    await t("any accent is readable in both modes", `(() => {
+      const kept = structuredClone(themeState), bad = [];
+      for (const mode of ["light", "dark"]) for (let r = 0; r < 256; r += 51) for (let g = 0; g < 256; g += 51) for (let b = 0; b < 256; b += 51) {
+        themeState = { mode, rgb: { r, g, b } };
+        if (contrast(getAdaptiveAccentRgb(), mode === "dark" ? { r: 30, g: 34, b: 42 } : { r: 238, g: 240, b: 243 }) < 4.5) bad.push([mode, r, g, b].join());
+      }
+      themeState = kept;
+      return bad.length === 0 || bad.slice(0, 5);
+    })()`);
+    await click("#theme-drawer-btn");
+    await sleep(500);
+    await click("#color-trigger");
+    await run(`document.querySelector('.color-preset[title="Coral"]').focus()`);
+    await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    await t("a ready-made color is saved", `JSON.parse(localStorage.getItem("dash_theme_v7")).rgb.g === 107 && document.activeElement.getAttribute("aria-pressed") === "true"`);
+    await t("the color menu fits the screen", `(() => { const r = document.getElementById("color-popover").getBoundingClientRect(); return (r.left >= 0 && r.right <= innerWidth) || [r.left, r.right]; })()`);
+    await shot(`${size}-colors`);
+    for (const w of size === "phone" ? [320, 430] : [768, 961, 1600]) {
+      await b.send("Emulation.setDeviceMetricsOverride", { width: w, height, deviceScaleFactor: 1, mobile });
+      await sleep(300);
+      await t(`the color menu fits at ${w} wide`, `(() => { const r = document.getElementById("color-popover").getBoundingClientRect(); return (r.width > 0 && r.left >= 0 && r.right <= innerWidth) || [r.left, r.right]; })()`);
+    }
+    await b.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
+    await run(`closeAllDrawers()`);
     await click("#privacy-open");
+    await t("the Go license is included", `document.querySelector(".license-text").textContent.includes("The Go Authors")`);
     await t("privacy and terms open", `document.getElementById("privacy-dialog").open`);
     await t("phone back button closes it", `phoneBack() === true && phoneBack() === false`);
     await run(`window.scrollTo({ top: 0, behavior: "instant" })`);

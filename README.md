@@ -12,12 +12,12 @@ There is no account, no tracking and no ads. Nothing you write leaves your compu
 - **Chess:** play a bot with three levels, or a friend on the same screen. Your game is saved.
 - **Lessons:** 40 short ideas about people, timing and staying calm, with room for your own notes.
 - **Day to day:** agenda with a calendar, diary with moods, sleep and food log, timer, and your own shortcuts.
-- **Yours to arrange:** light and dark mode, your own accent color, and a switch for every card.
+- **Yours to arrange:** light and dark mode, any accent color, and a switch for every card.
 - **Back up and restore:** save everything as one file. The file is not encrypted.
 
 ## Get it
 
-Download the app from the [releases page](../../releases/latest).
+Download the app from the [website](https://aryanbl2013-del.github.io/Tallylane/) or the [releases page](../../releases/latest).
 
 | File | For |
 |---|---|
@@ -42,6 +42,7 @@ The whole page is `index.html`: plain HTML, CSS and JavaScript, with no librarie
 | `index.html` | The page |
 | `apps/` | A small Go program that shows the page in its own window on Mac and Windows |
 | `apps/android/` | A small Java app that shows the page on Android. It asks for no permissions |
+| `docs/` | The website: one page with the downloads, one with the terms |
 | `tests/smoke.mjs` | Uses the page like a person would, at desktop and phone size |
 
 The Mac and Windows app serves the page on `127.0.0.1:47616`, which only your own computer can reach. It answers only its own page, and opens your shortcuts in your normal browser.
@@ -84,4 +85,4 @@ The files land in `apps/out/`. The first Android build makes a signing key in yo
 
 ## License
 
-Made by Str8yGemini. Free to use, change and share under the [MIT license](LICENSE).
+Made by Str8yGemini. Free to use, change and share under the [MIT license](LICENSE). The Mac and Windows apps contain parts of Go, which has [its own license](apps/THIRD-PARTY.md).

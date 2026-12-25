@@ -304,6 +304,13 @@
       border-color: var(--accent);
     }
 
+    .license-text {
+      margin-top: 8px;
+      font: 0.72rem/1.5 ui-monospace, Menlo, Consolas, monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
     .color-popover {
       display: none;
       position: absolute;
@@ -336,6 +343,26 @@
       touch-action: none;
       display: block;
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    }
+
+    .color-presets {
+      display: flex;
+      justify-content: space-between;
+      width: 144px;
+    }
+
+    .color-preset {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+    }
+
+    .color-preset[aria-pressed="true"] {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
     }
 
     .bw-quick {
@@ -2022,6 +2049,11 @@
         flex-wrap: wrap;
         max-width: 340px;
       }
+      .wheel-anchor .color-popover,
+      .wheel-anchor.open .color-popover {
+        left: 0;
+        transform: none;
+      }
     }
     .piece-w, .piece-b { font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif; }
     .chess-sq, .anim-piece { font-size: clamp(1.7rem, 10cqi, 2.9rem); }
@@ -2254,6 +2286,7 @@
               <button type="button" id="color-trigger" title="Pick accent color" aria-label="Pick accent color"></button>
               <div class="color-popover" id="color-popover">
                 <canvas id="color-wheel" width="144" height="144"></canvas>
+                <div class="color-presets" id="color-presets" role="group" aria-label="Ready-made colors"></div>
                 <div class="bw-quick">
                   <button type="button" class="bw-chip white-chip" id="pick-white">White</button>
                   <button type="button" class="bw-chip black-chip" id="pick-black">Black</button>
@@ -2672,6 +2705,38 @@
     <p>Anyone who can use this device can read your entries. Clearing the browser or app data, or removing the Android app, erases them, so save a backup now and then. The backup file is not encrypted.</p>
     <h3>Terms</h3>
     <p>Tallylane is free, open source under the MIT license, and comes as it is, with no guarantee. The sleep log and the lesson notes are for reflection only, and the workout planner gives general tips. None of it is medical or professional advice. If you have an injury or a health condition, ask a doctor before you train. Stop if something hurts. If you are under 16, train with an adult who can check your form. You train at your own risk. Shortcuts open other websites, which have their own rules.</p>
+    <h3>Licenses</h3>
+    <p>Tallylane is made by Str8yGemini. The Mac and Windows apps contain parts of the Go programming language.</p>
+    <details>
+      <summary>Go license</summary>
+      <pre class="license-text">Copyright 2009 The Go Authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
+    </details>
     <div class="dialog-actions"><button type="button" class="primary-btn" id="privacy-close">Close</button></div>
   </dialog>
 
@@ -2846,28 +2911,49 @@
       }
     };
 
+    function contrast(a, b) {
+      const light = ({ r, g, b }) => {
+        const [x, y, z] = [r, g, b].map(v => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+      };
+      const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    // The accent is also used for small text, so a color that is hard to read gets darker in light mode and lighter in dark mode.
     function getAdaptiveAccentRgb() {
       const { r, g, b } = themeState.rgb;
       const isDark = themeState.mode === "dark";
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
       if (lum > 0.92 && !isDark) return { r: 17, g: 19, b: 22 };
       if (lum < 0.08 && isDark) return { r: 244, g: 246, b: 248 };
-      return { r, g, b };
+      const behind = isDark ? { r: 30, g: 34, b: 42 } : { r: 238, g: 240, b: 243 };
+      const end = isDark ? 255 : 0;
+      let color = { r, g, b };
+      for (let part = 0; part <= 1 && contrast(color, behind) < 4.5; part += 0.04) {
+        const mix = v => Math.round(v + (end - v) * part);
+        color = { r: mix(r), g: mix(g), b: mix(b) };
+      }
+      return color;
     }
 
     function applyTheme() {
       const { r, g, b } = getAdaptiveAccentRgb();
-      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      const darkText = contrast({ r, g, b }, { r: 17, g: 19, b: 22 }) > contrast({ r, g, b }, { r: 255, g: 255, b: 255 });
 
       const root = document.documentElement;
       root.setAttribute("data-mode", themeState.mode);
       root.style.setProperty("--accent", `rgb(${r}, ${g}, ${b})`);
       root.style.setProperty("--accent-soft", `rgba(${r}, ${g}, ${b}, 0.14)`);
       root.style.setProperty("--accent-ring", `rgba(${r}, ${g}, ${b}, 0.34)`);
-      root.style.setProperty("--accent-text", lum > 0.56 ? "#111316" : "#ffffff");
+      root.style.setProperty("--accent-text", darkText ? "#111316" : "#ffffff");
 
       const modeToggle = document.getElementById("mode-toggle");
       if (modeToggle) modeToggle.textContent = themeState.mode === "dark" ? "Light" : "Dark";
+
+      document.querySelectorAll(".color-preset").forEach(btn => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.rgb === Object.values(themeState.rgb).join()));
+      });
 
       if (phone) phone.look(themeState.mode === "dark");
       store.set("dash_theme_v7", themeState);
@@ -2996,6 +3082,28 @@
         draggingWheel = false;
       });
     }
+
+    const COLOR_PRESETS = {
+      Navy: [20, 33, 61],
+      Coral: [255, 107, 91],
+      Green: [47, 125, 90],
+      Gold: [201, 150, 46],
+      Plum: [122, 62, 104]
+    };
+    Object.entries(COLOR_PRESETS).forEach(([name, [r, g, b]]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "color-preset";
+      btn.title = name;
+      btn.setAttribute("aria-label", name);
+      btn.dataset.rgb = [r, g, b].join();
+      btn.style.background = `rgb(${r}, ${g}, ${b})`;
+      btn.addEventListener("click", () => {
+        themeState.rgb = { r, g, b };
+        applyTheme();
+      });
+      document.getElementById("color-presets").append(btn);
+    });
 
     const pickWhiteBtn = document.getElementById("pick-white");
     const pickBlackBtn = document.getElementById("pick-black");
